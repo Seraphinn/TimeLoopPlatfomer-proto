@@ -15,6 +15,10 @@ run/main_scene="uid://c1mos3voqrhfd"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://icon.svg"
 
+[autoload]
+
+TimeLoop="*res://time_loop.gd"
+
 [input]
 
 jump={
