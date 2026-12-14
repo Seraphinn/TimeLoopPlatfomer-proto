@@ -28,3 +28,14 @@ godot --headless --path . res://tests/test_runner.tscn
 
 Pour ajouter un test : créer `tests/unit/test_<sujet>.gd` qui
 `extends "res://tests/test_case.gd"` et y écrire des méthodes `test_...`.
+
+### Réglages GitHub nécessaires (une seule fois)
+
+1. *Settings → General → Pull Requests* : cocher **Allow auto-merge** et
+   **Automatically delete head branches**.
+2. *Settings → Branches → Add classic branch protection rule*, motif `main` :
+   **Require a pull request before merging** (sans approbation requise),
+   **Require status checks to pass** avec `Lint GDScript`, `Tests Godot` et
+   `Sécurité`, et **Do not allow bypassing the above settings**.
+
+Sans la protection de `main`, le workflow d'auto-merge refuse de s'activer.
