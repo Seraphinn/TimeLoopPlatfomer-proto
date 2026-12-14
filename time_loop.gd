@@ -15,14 +15,14 @@ signal loop_reset(day: int)
 
 @export_group("Loop")
 
-## Durée réelle d'une boucle, en secondes (20 min par défaut).
-@export var loop_duration: float = 1200.0
+## Durée réelle d'une boucle, en secondes (8 min pour le prototype).
+@export var loop_duration: float = 480.0
 
 ## Heure affichée au début de la boucle.
 @export_range(0, 23, 1) var start_hour: int = 6
 
-## Nombre d'heures en jeu couvertes par une boucle.
-@export_range(1, 24, 1) var hours_per_loop: int = 24
+## Nombre d'heures en jeu couvertes par une boucle (6h → 00h).
+@export_range(1, 24, 1) var hours_per_loop: int = 18
 
 ## Recharge la scène courante quand la boucle se termine.
 @export var reload_scene_on_reset: bool = true
