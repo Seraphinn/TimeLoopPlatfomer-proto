@@ -257,7 +257,8 @@ func apply_hit(hit_damage: int, hit_stun_duration: float, knockback: Vector2) ->
 	if state == State.DEAD:
 		return
 
-	health -= hit_damage
+	# Dégâts négatifs ignorés : un coup ne doit jamais soigner (anti-exploit).
+	health -= maxi(hit_damage, 0)
 
 	if health <= 0:
 		die()

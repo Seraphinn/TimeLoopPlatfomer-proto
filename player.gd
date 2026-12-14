@@ -686,7 +686,7 @@ func update_dash(delta: float) -> void:
 	)
 
 	if dash_curve_active:
-		var curve_progress: float = (
+		var _curve_progress: float = (
 			1.0 - pow(1.0 - progress, dash_curve_shape)
 		)
 
@@ -922,7 +922,7 @@ func unregister_liana(liana: Node2D) -> void:
 	nearby_lianas.erase(liana)
 
 
-func update_liana_climb(delta: float) -> void:
+func update_liana_climb(_delta: float) -> void:
 	cancel_glide()
 
 	var input := Input.get_vector("left", "right", "up", "down")
@@ -951,7 +951,8 @@ func apply_hit(hit_damage: int, hit_stun_duration: float, knockback: Vector2) ->
 	if invincibility_timer > 0.0 or health <= 0:
 		return
 
-	health = maxi(health - hit_damage, 0)
+	# Dégâts négatifs ignorés : un coup ne doit jamais soigner (anti-exploit).
+	health = clampi(health - maxi(hit_damage, 0), 0, max_health)
 	health_changed.emit(health, max_health)
 
 	invincibility_timer = invincibility_duration

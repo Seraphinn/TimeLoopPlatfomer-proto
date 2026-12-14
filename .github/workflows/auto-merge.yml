@@ -1,0 +1,38 @@
+# Active l'auto-merge sur les PR de confiance : GitHub fusionne la PR tout
+# seul dès que toutes les vérifications obligatoires de la CI sont vertes,
+# et la bloque sinon. Personne n'a besoin de cliquer sur "Merge".
+#
+# Seules les PR venant de ce dépôt (pas d'un fork) et ouvertes par le
+# propriétaire, Dependabot ou Claude sont concernées : le dépôt est public,
+# une PR d'inconnu ne doit jamais être fusionnée automatiquement.
+# Pour garder une PR ouverte, ajoute-lui le label "no-automerge" ou
+# passe-la en brouillon (draft).
+name: Auto-merge
+
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review, synchronize, unlabeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  enable-auto-merge:
+    name: Activer l'auto-merge
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(github.event.pull_request.labels.*.name, 'no-automerge') &&
+      (github.event.pull_request.user.login == github.repository_owner ||
+       github.event.pull_request.user.login == 'dependabot[bot]' ||
+       github.event.pull_request.user.login == 'claude[bot]')
+    steps:
+      # Aucun checkout du code de la PR ici : ce workflow tourne avec des
+      # droits d'écriture, il ne doit jamais exécuter le code proposé.
+      - name: gh pr merge --auto
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --merge "$PR_URL"

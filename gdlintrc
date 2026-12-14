@@ -1,0 +1,16 @@
+# Configuration du linter GDScript (gdtoolkit 4), lancé par la CI sur chaque PR.
+# Les règles purement stylistiques sont désactivées pour un prototype ;
+# on garde celles qui signalent de vrais problèmes (variables/arguments
+# inutilisés, comparaison avec soi-même, expressions sans effet, etc.).
+disable:
+  - class-definitions-order
+  - max-public-methods
+  - max-returns
+  - no-elif-return
+  - no-else-return
+max-line-length: 120
+max-file-lines: 2000
+excluded_directories: !!set
+  .git: null
+  .godot: null
+  addons: null

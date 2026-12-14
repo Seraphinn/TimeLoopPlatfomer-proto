@@ -1,0 +1,7 @@
+# Garde les actions GitHub de la CI à jour (PR auto-mergées si la CI passe).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

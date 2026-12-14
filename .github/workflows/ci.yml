@@ -1,0 +1,112 @@
+# Vérifications automatiques lancées sur chaque pull request (et sur main).
+# La branche main est protégée : une PR ne peut être fusionnée que si
+# les trois jobs ci-dessous ("Lint GDScript", "Tests Godot", "Sécurité")
+# sont verts.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Version de Godot utilisée pour les tests : garder alignée avec l'éditeur.
+  GODOT_VERSION: "4.6.3"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Lint GDScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer gdtoolkit
+        run: pip install "gdtoolkit==4.*"
+      - name: gdlint
+        run: gdlint .
+
+  godot:
+    name: Tests Godot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Télécharger Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL --retry 3 -o /tmp/godot.zip "$url"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+
+      - name: Import du projet (headless)
+        run: |
+          ~/godot/godot --headless --path . --import 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|Failed to load" import.log; then
+            echo "::error::Erreurs pendant l'import du projet (voir ci-dessus)"
+            exit 1
+          fi
+
+      - name: Tests (scripts, scènes, smoke tests, tests unitaires)
+        run: |
+          set +e
+          ~/godot/godot --headless --path . res://tests/test_runner.tscn 2>&1 | tee tests.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if ! grep -q "RESULTAT : OK" tests.log; then
+            echo "::error::Les tests Godot ont échoué (voir le résumé RESULTAT ci-dessus)"
+            exit 1
+          fi
+          if grep -E "SCRIPT ERROR|Parse Error" tests.log; then
+            echo "::error::Erreur de script détectée pendant les tests"
+            exit 1
+          fi
+          exit $status
+
+      - name: Garder les logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-logs
+          path: "*.log"
+          if-no-files-found: ignore
+
+  security:
+    name: Sécurité
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Recherche de secrets (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: APIs dangereuses, fichiers sensibles ou parasites
+        run: .github/scripts/security_check.sh
