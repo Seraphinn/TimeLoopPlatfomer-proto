@@ -25,6 +25,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	life_timer += delta
+	var _boom = null
+	_boom.oops()
 
 	if life_timer >= lifetime:
 		queue_free()
