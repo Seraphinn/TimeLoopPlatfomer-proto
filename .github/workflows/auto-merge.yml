@@ -31,6 +31,18 @@ jobs:
     steps:
       # Aucun checkout du code de la PR ici : ce workflow tourne avec des
       # droits d'écriture, il ne doit jamais exécuter le code proposé.
+      # Garde-fou : sans protection de main, "gh pr merge --auto" fusionnerait
+      # tout de suite, sans attendre la CI.
+      - name: Vérifier que main est protégée
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          protected=$(gh api "repos/${{ github.repository }}/branches/$BASE" --jq .protected)
+          if [[ "$protected" != "true" ]]; then
+            echo "::error::La branche $BASE n'est pas protégée : auto-merge refusé (voir README)."
+            exit 1
+          fi
       - name: gh pr merge --auto
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
