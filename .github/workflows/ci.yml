@@ -66,7 +66,7 @@ jobs:
 
       - name: Import du projet (headless)
         run: |
-          ~/godot/godot --headless --path . --import 2>&1 | tee import.log
+          timeout 600 ~/godot/godot --headless --path . --import 2>&1 | tee import.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed loading resource|Failed to load" import.log; then
             echo "::error::Erreurs pendant l'import du projet (voir ci-dessus)"
             exit 1
@@ -75,7 +75,7 @@ jobs:
       - name: Tests (scripts, scènes, smoke tests, tests unitaires)
         run: |
           set +e
-          ~/godot/godot --headless --path . res://tests/test_runner.tscn 2>&1 | tee tests.log
+          timeout 600 ~/godot/godot --headless --path . res://tests/test_runner.tscn 2>&1 | tee tests.log
           status=${PIPESTATUS[0]}
           set -e
           if ! grep -q "RESULTAT : OK" tests.log; then

@@ -15,6 +15,8 @@ const IGNORED_DIRS := ["res://.godot", "res://addons", "res://.git", "res://test
 ## Scènes jouables à faire tourner en plus de la scène principale.
 const SMOKE_SCENES := ["res://world.tscn", "res://rooms_test.tscn"]
 const SMOKE_FRAMES := 180
+## Durée max avant d'abandonner (évite un job CI bloqué).
+const WATCHDOG_SECONDS := 480.0
 
 var _errors: PackedStringArray = []
 var _counter: Logger
@@ -24,6 +26,9 @@ var _passed: int = 0
 func _ready() -> void:
 	_counter = load("res://tests/error_counter.gd").new()
 	OS.add_logger(_counter)
+
+	var watchdog := get_tree().create_timer(WATCHDOG_SECONDS, true, false, true)
+	watchdog.timeout.connect(_on_watchdog_timeout)
 
 	# La boucle temporelle rechargerait la scène courante (= ce lanceur).
 	var time_loop := get_node_or_null("/root/TimeLoop")
@@ -69,6 +74,11 @@ func _run_all() -> void:
 		for error in _errors:
 			print("  - " + error)
 		get_tree().quit(1)
+
+
+func _on_watchdog_timeout() -> void:
+	print("RESULTAT : ECHEC (délai de %d s dépassé, un test est bloqué)" % WATCHDOG_SECONDS)
+	get_tree().quit(1)
 
 
 func _check_script(path: String) -> void:
@@ -143,7 +153,7 @@ func _run_test_file(path: String) -> void:
 
 
 func _collect_engine_errors(context: String) -> int:
-	var errors := _counter.take()
+	var errors: PackedStringArray = _counter.call("take")
 	for error in errors:
 		_fail(context, "erreur moteur : " + error)
 	return errors.size()
