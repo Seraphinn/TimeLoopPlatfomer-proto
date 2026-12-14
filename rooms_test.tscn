@@ -1,0 +1,271 @@
+[gd_scene format=3 uid="uid://b7hwyqilo1u1j"]
+
+[ext_resource type="Script" uid="uid://dxqm7s40ua6xp" path="res://room.gd" id="1_room"]
+[ext_resource type="Script" uid="uid://dodc5bn5id2vb" path="res://transition_gate.gd" id="2_gate"]
+[ext_resource type="PackedScene" uid="uid://wkcam2kuolhf" path="res://player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://camera.tscn" id="4_camera"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor400"]
+size = Vector2(400, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gateV"]
+size = Vector2(20, 300)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gateH300"]
+size = Vector2(300, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gateH200"]
+size = Vector2(200, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor1000"]
+size = Vector2(1000, 40)
+
+[node name="RoomsTest" type="Node2D" unique_id=655413196]
+
+[node name="Player" parent="." unique_id=1585446906 instance=ExtResource("3_player")]
+position = Vector2(150, 230)
+dash_unlocked = true
+jump_height = 200.0
+double_jump_unlocked = true
+double_jump_height = 150.0
+
+[node name="Camera" parent="Player" unique_id=751648267 instance=ExtResource("4_camera")]
+
+[node name="CenterRoom" type="Node2D" parent="." unique_id=1927657809]
+script = ExtResource("1_room")
+
+[node name="FloorLeft" type="StaticBody2D" parent="CenterRoom" unique_id=1007801398]
+position = Vector2(200, 280)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CenterRoom/FloorLeft" unique_id=816587453]
+shape = SubResource("RectangleShape2D_floor400")
+
+[node name="ColorRect" type="ColorRect" parent="CenterRoom/FloorLeft" unique_id=931229332]
+offset_left = -200.0
+offset_top = -20.0
+offset_right = 200.0
+offset_bottom = 20.0
+color = Color(0.35, 0.4, 0.5, 1)
+
+[node name="FloorRight" type="StaticBody2D" parent="CenterRoom" unique_id=2060269001]
+position = Vector2(800, 280)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CenterRoom/FloorRight" unique_id=1962414523]
+shape = SubResource("RectangleShape2D_floor400")
+
+[node name="ColorRect" type="ColorRect" parent="CenterRoom/FloorRight" unique_id=1548149842]
+offset_left = -200.0
+offset_top = -20.0
+offset_right = 200.0
+offset_bottom = 20.0
+color = Color(0.35, 0.4, 0.5, 1)
+
+[node name="GateRight" type="Area2D" parent="CenterRoom" unique_id=1823377108 node_paths=PackedStringArray("target_room")]
+position = Vector2(1000, 150)
+collision_layer = 0
+script = ExtResource("2_gate")
+target_room = NodePath("../../EastRoom")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CenterRoom/GateRight" unique_id=1187201535]
+shape = SubResource("RectangleShape2D_gateV")
+
+[node name="ColorRect" type="ColorRect" parent="CenterRoom/GateRight" unique_id=1200863021]
+offset_left = -10.0
+offset_top = -150.0
+offset_right = 10.0
+offset_bottom = 150.0
+color = Color(1, 0.9, 0.2, 0.25)
+
+[node name="GateLeft" type="Area2D" parent="CenterRoom" unique_id=2105600355 node_paths=PackedStringArray("target_room")]
+position = Vector2(0, 150)
+collision_layer = 0
+script = ExtResource("2_gate")
+direction = "left"
+target_room = NodePath("../../WestRoom")
+spawn_margin = 60.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CenterRoom/GateLeft" unique_id=1349370617]
+shape = SubResource("RectangleShape2D_gateV")
+
+[node name="ColorRect" type="ColorRect" parent="CenterRoom/GateLeft" unique_id=1281237329]
+offset_left = -10.0
+offset_top = -150.0
+offset_right = 10.0
+offset_bottom = 150.0
+color = Color(1, 0.9, 0.2, 0.25)
+
+[node name="GateUp" type="Area2D" parent="CenterRoom" unique_id=1145373083 node_paths=PackedStringArray("target_room")]
+position = Vector2(500, 0)
+collision_layer = 0
+script = ExtResource("2_gate")
+direction = "up"
+target_room = NodePath("../../NorthRoom")
+spawn_margin = 130.0
+vertical_exit_bias = 200.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CenterRoom/GateUp" unique_id=497147606]
+shape = SubResource("RectangleShape2D_gateH300")
+
+[node name="ColorRect" type="ColorRect" parent="CenterRoom/GateUp" unique_id=383069610]
+offset_left = -150.0
+offset_top = -20.0
+offset_right = 150.0
+offset_bottom = 20.0
+color = Color(1, 0.9, 0.2, 0.25)
+
+[node name="GateDown" type="Area2D" parent="CenterRoom" unique_id=1651975284 node_paths=PackedStringArray("target_room")]
+position = Vector2(500, 300)
+collision_layer = 0
+script = ExtResource("2_gate")
+direction = "down"
+target_room = NodePath("../../SouthRoom")
+spawn_margin = 70.0
+vertical_exit_bias = 200.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="CenterRoom/GateDown" unique_id=432311496]
+shape = SubResource("RectangleShape2D_gateH200")
+
+[node name="ColorRect" type="ColorRect" parent="CenterRoom/GateDown" unique_id=669169366]
+offset_left = -100.0
+offset_top = -20.0
+offset_right = 100.0
+offset_bottom = 20.0
+color = Color(1, 0.9, 0.2, 0.25)
+
+[node name="EastRoom" type="Node2D" parent="." unique_id=1938925962]
+position = Vector2(1300, 0)
+script = ExtResource("1_room")
+
+[node name="Floor" type="StaticBody2D" parent="EastRoom" unique_id=2039796423]
+position = Vector2(500, 280)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastRoom/Floor" unique_id=1520497507]
+shape = SubResource("RectangleShape2D_floor1000")
+
+[node name="ColorRect" type="ColorRect" parent="EastRoom/Floor" unique_id=1936126048]
+offset_left = -500.0
+offset_top = -20.0
+offset_right = 500.0
+offset_bottom = 20.0
+color = Color(0.45, 0.35, 0.35, 1)
+
+[node name="GateLeft" type="Area2D" parent="EastRoom" unique_id=1413707863 node_paths=PackedStringArray("target_room")]
+position = Vector2(0, 150)
+collision_layer = 0
+script = ExtResource("2_gate")
+direction = "left"
+target_room = NodePath("../../CenterRoom")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastRoom/GateLeft" unique_id=259100080]
+shape = SubResource("RectangleShape2D_gateV")
+
+[node name="ColorRect" type="ColorRect" parent="EastRoom/GateLeft" unique_id=1466998756]
+offset_left = -10.0
+offset_top = -150.0
+offset_right = 10.0
+offset_bottom = 150.0
+color = Color(1, 0.9, 0.2, 0.25)
+
+[node name="WestRoom" type="Node2D" parent="." unique_id=1093325820]
+position = Vector2(-1300, 0)
+script = ExtResource("1_room")
+
+[node name="Floor" type="StaticBody2D" parent="WestRoom" unique_id=1157707147]
+position = Vector2(500, 280)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WestRoom/Floor" unique_id=2014936493]
+shape = SubResource("RectangleShape2D_floor1000")
+
+[node name="ColorRect" type="ColorRect" parent="WestRoom/Floor" unique_id=1466414596]
+offset_left = -500.0
+offset_top = -20.0
+offset_right = 500.0
+offset_bottom = 20.0
+color = Color(0.35, 0.45, 0.35, 1)
+
+[node name="GateRight" type="Area2D" parent="WestRoom" unique_id=1446727728 node_paths=PackedStringArray("target_room")]
+position = Vector2(1000, 150)
+collision_layer = 0
+script = ExtResource("2_gate")
+target_room = NodePath("../../CenterRoom")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WestRoom/GateRight" unique_id=395515508]
+shape = SubResource("RectangleShape2D_gateV")
+
+[node name="ColorRect" type="ColorRect" parent="WestRoom/GateRight" unique_id=1799957912]
+offset_left = -10.0
+offset_top = -150.0
+offset_right = 10.0
+offset_bottom = 150.0
+color = Color(1, 0.9, 0.2, 0.25)
+
+[node name="NorthRoom" type="Node2D" parent="." unique_id=1458684330]
+position = Vector2(0, -600)
+script = ExtResource("1_room")
+
+[node name="Floor" type="StaticBody2D" parent="NorthRoom" unique_id=2002056089]
+position = Vector2(500, 260)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="NorthRoom/Floor" unique_id=1924951587]
+shape = SubResource("RectangleShape2D_floor1000")
+
+[node name="ColorRect" type="ColorRect" parent="NorthRoom/Floor" unique_id=326546828]
+offset_left = -500.0
+offset_top = -20.0
+offset_right = 500.0
+offset_bottom = 20.0
+color = Color(0.4, 0.4, 0.55, 1)
+
+[node name="GateDown" type="Area2D" parent="NorthRoom" unique_id=845788193 node_paths=PackedStringArray("target_room")]
+position = Vector2(500, 300)
+collision_layer = 0
+script = ExtResource("2_gate")
+direction = "down"
+target_room = NodePath("../../CenterRoom")
+spawn_margin = 100.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="NorthRoom/GateDown" unique_id=1419806397]
+shape = SubResource("RectangleShape2D_gateH300")
+
+[node name="ColorRect" type="ColorRect" parent="NorthRoom/GateDown" unique_id=2033449033]
+offset_left = -150.0
+offset_top = -20.0
+offset_right = 150.0
+offset_bottom = 20.0
+color = Color(1, 0.9, 0.2, 0.25)
+
+[node name="SouthRoom" type="Node2D" parent="." unique_id=1173464461]
+position = Vector2(0, 600)
+script = ExtResource("1_room")
+
+[node name="Floor" type="StaticBody2D" parent="SouthRoom" unique_id=1568462565]
+position = Vector2(500, 160)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SouthRoom/Floor" unique_id=1419144186]
+shape = SubResource("RectangleShape2D_floor1000")
+
+[node name="ColorRect" type="ColorRect" parent="SouthRoom/Floor" unique_id=5219315]
+offset_left = -500.0
+offset_top = -20.0
+offset_right = 500.0
+offset_bottom = 20.0
+color = Color(0.55, 0.4, 0.4, 1)
+
+[node name="GateUp" type="Area2D" parent="SouthRoom" unique_id=1524953497 node_paths=PackedStringArray("target_room")]
+position = Vector2(500, 0)
+collision_layer = 0
+script = ExtResource("2_gate")
+direction = "up"
+target_room = NodePath("../../CenterRoom")
+spawn_margin = 100.0
+exit_x_range = Vector2(440, 560)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SouthRoom/GateUp" unique_id=1906104870]
+shape = SubResource("RectangleShape2D_gateH200")
+
+[node name="ColorRect" type="ColorRect" parent="SouthRoom/GateUp" unique_id=600026392]
+offset_left = -100.0
+offset_top = -20.0
+offset_right = 100.0
+offset_bottom = 20.0
+color = Color(1, 0.9, 0.2, 0.25)

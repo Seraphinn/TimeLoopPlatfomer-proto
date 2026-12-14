@@ -3,15 +3,15 @@ extends Node2D
 
 @export_group("Attack")
 @export_range(4, 8, 4) var attack_directions: int = 8
-@export_range(1, 3, 1) var max_combo: int = 3
 @export var attack_duration: float = 0.30
 @export var hitbox_start: float = 0.06
 @export var hitbox_duration: float = 0.10
-
-@export_group("Combo")
-@export var combo_window_start: float = 0.12
-@export var combo_window_end: float = 0.27
 @export var input_buffer_duration: float = 0.18
+
+@export_group("Damage")
+@export var damage: int = 2
+@export var hit_stun_duration: float = 0.2
+@export var hit_knockback_force: float = 180.0
 
 @export_group("Pogo")
 @export var pogo_enabled: bool = true
@@ -20,16 +20,14 @@ extends Node2D
 var pogo_horizontal_momentum: float = 1.0
 
 @export_group("References")
-@export var hitbox: Area2D	
+@export var hitbox: Area2D
 
 var player: CharacterBody2D
 
 var is_attacking: bool = false
-var current_combo: int = 0
 var attack_timer: float = 0.0
 var buffer_timer: float = 0.0
 var attack_direction: Vector2 = Vector2.RIGHT
-var last_direction: Vector2 = Vector2.RIGHT
 
 var hitbox_active: bool = false
 var hit_targets: Array[Node] = []
@@ -58,7 +56,8 @@ func _physics_process(delta: float) -> void:
 
 	if not is_attacking:
 		if buffer_timer > 0.0:
-			start_attack(1)
+			buffer_timer = 0.0
+			start_attack()
 		return
 
 	update_attack(delta)
@@ -78,30 +77,20 @@ func update_attack(delta: float) -> void:
 
 	set_hitbox_active(active)
 	check_hitbox_targets()
-	
-	if (
-		buffer_timer > 0.0
-		and current_combo < max_combo
-		and attack_timer >= combo_window_start
-		and attack_timer <= combo_window_end
-	):
-		buffer_timer = 0.0
-		start_attack(current_combo + 1)
-		return
 
 	if attack_timer >= attack_duration:
 		end_attack()
 
 
-func start_attack(combo_index: int) -> void:
-	current_combo = combo_index
+func start_attack() -> void:
 	is_attacking = true
 	attack_timer = 0.0
 	hit_targets.clear()
 
+	# La direction est figée au lancement et ne change plus avant la fin de l'attaque.
 	attack_direction = get_attack_direction()
 	update_attack_orientation()
-	
+
 	if player.has_method("cancel_glide"):
 		player.cancel_glide()
 	if $AnimatedSprite2D:
@@ -118,22 +107,25 @@ func end_attack() -> void:
 		$AnimatedSprite2D.frame = 0
 		$AnimatedSprite2D.visible = false
 
-	if current_combo >= max_combo or buffer_timer <= 0.0:
-		current_combo = 0
-
 
 func get_attack_direction() -> Vector2:
 	var input := Input.get_vector("left", "right", "up", "down")
 
-	if input.length() > 0.2:
-		last_direction = input.normalized()
+	# Au sol, "bas" seul ne vise rien d'utile : on l'ignore, et s'il est
+	# combiné à une direction latérale on ne garde que l'horizontale.
+	if player != null and player.is_on_floor() and input.y > 0.0:
+		input.y = 0.0
+
+	if input == Vector2.ZERO:
+		# Aucun input tenu : on vise dans le sens où le joueur regarde.
+		input = Vector2(player.last_facing_direction if player != null else 1.0, 0.0)
 
 	if attack_directions == 4:
-		if absf(last_direction.x) > absf(last_direction.y):
-			return Vector2(signf(last_direction.x), 0.0)
-		return Vector2(0.0, signf(last_direction.y))
+		if absf(input.x) > absf(input.y):
+			return Vector2(signf(input.x), 0.0)
+		return Vector2(0.0, signf(input.y))
 
-	var angle := last_direction.angle()
+	var angle := input.angle()
 	var step := PI / 4.0
 	var snapped_angle := roundf(angle / step) * step
 
@@ -150,7 +142,7 @@ func set_hitbox_active(active: bool) -> void:
 
 	hitbox_active = active
 	hitbox.set_deferred("monitoring", active)
-	
+
 func check_hitbox_targets() -> void:
 	if not hitbox_active:
 		return
@@ -173,6 +165,13 @@ func register_hit(target: Node) -> void:
 
 	hit_targets.append(target)
 
+	# Ne jamais se blesser soi-même (la hitbox peut chevaucher le porteur).
+	if target == player:
+		return
+
+	if target.has_method("apply_hit"):
+		target.apply_hit(damage, hit_stun_duration, attack_direction * hit_knockback_force)
+
 	var is_pogoable := target.is_in_group("pogoable")
 
 	if not is_pogoable:
@@ -190,7 +189,7 @@ func register_hit(target: Node) -> void:
 func apply_pogo() -> void:
 	if player == null:
 		return
-		
+
 	print("POGO !")
 
 	player.velocity.y = -pogo_force
@@ -198,8 +197,4 @@ func apply_pogo() -> void:
 
 
 func _on_animation_finished() -> void:
-	if buffer_timer > 0.0 and current_combo < max_combo:
-		buffer_timer = 0.0
-		start_attack(current_combo + 1)
-	else:
-		end_attack()
+	end_attack()

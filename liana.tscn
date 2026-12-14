@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://liana.gd" id="1_liana"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_liana"]
+size = Vector2(40, 200)
+
+[node name="Liana" type="Area2D"]
+z_index = -1
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_liana")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_liana")
+
+[node name="ColorRect" type="ColorRect" parent="."]
+offset_left = -20.0
+offset_top = -100.0
+offset_right = 20.0
+offset_bottom = 100.0
+color = Color(0.2, 0.8, 0.25, 1)

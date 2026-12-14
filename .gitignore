@@ -1,3 +1,6 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Fichiers temporaires de sauvegarde de l editeur Godot
+*.tmp

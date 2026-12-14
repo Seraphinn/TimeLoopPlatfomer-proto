@@ -1,6 +1,18 @@
 
 extends CharacterBody2D
 
+signal health_changed(current: int, max: int)
+
+@export_group("Health")
+
+@export var max_health: int = 5
+@export var invincibility_duration: float = 0.6
+
+var health: int
+var invincibility_timer: float = 0.0
+var hit_stun_timer: float = 0.0
+var spawn_position: Vector2 = Vector2.ZERO
+
 @export_group("Dash")
 
 @export var dash_unlocked: bool = false
@@ -186,15 +198,46 @@ var apex_gravity_multiplier: float = 0.5
 
 @export_subgroup("Wall Jump")
 
+## Coupe-circuit indépendant : désactive uniquement le wall jump
+## (la grimpe au mur ci-dessous continue de fonctionner).
+@export var wall_jump_enabled: bool = true
+
 @export var wall_jump_horizontal_force: float = 350.0
 @export var wall_jump_vertical_force: float = 250.0
 @export var wall_jump_horizontal_force_unlocked: float = 250.0
 @export var wall_jump_vertical_force_unlocked: float = 450.0
 
+## Fenêtre après avoir quitté/lâché le mur pendant laquelle "jump" déclenche encore un wall jump.
+@export var wall_jump_coyote_time: float = 0.1
+
 @export_subgroup("Wall Ability Resets")
 
 @export var wall_touch_resets_dash: bool = false
 @export var wall_touch_resets_double_jump: bool = false
+
+
+# ============================================================
+# 5B. GRIMPE AU MUR (coexiste avec le wall jump ci-dessus :
+# même détection de mur, chacun a son propre coupe-circuit)
+# ============================================================
+
+@export_group("Wall Climb")
+
+## Coupe-circuit indépendant : désactive uniquement la grimpe au mur
+## (le wall jump ci-dessus continue de fonctionner).
+@export var wall_climb_enabled: bool = true
+@export var wall_climb_speed: float = 150.0
+
+
+# ============================================================
+# 5C. LIANE
+# ============================================================
+
+@export_group("Liana Climb")
+
+## Coupe-circuit indépendant pour la grimpe sur liane.
+@export var liana_climb_enabled: bool = true
+@export var liana_climb_speed: float = 180.0
 
 
 # ============================================================
@@ -212,6 +255,11 @@ var is_wall_attached: bool = false
 var wall_stick_timer: float = 0.0
 var wall_normal: Vector2 = Vector2.ZERO
 var wall_was_touching: bool = false
+var wall_jump_coyote_timer: float = 0.0
+var is_wall_climbing: bool = false
+
+var nearby_lianas: Array[Node2D] = []
+var is_climbing_liana: bool = false
 
 var is_gliding: bool = false
 var glide_transition: float = 0.0
@@ -226,12 +274,27 @@ func _ready() -> void:
 	jumps_remaining = max_jumps
 	was_on_floor = is_on_floor()
 
+	health = max_health
+	spawn_position = global_position
+	add_to_group("player")
+
 
 # ============================================================
 # 8. BOUCLE PHYSIQUE
 # ============================================================
 
 func _physics_process(delta: float) -> void:
+	invincibility_timer = maxf(invincibility_timer - delta, 0.0)
+
+	# Le hitstun coupe tout le reste : seule la gravité/l'élan du coup
+	# continuent de s'appliquer jusqu'à la fin.
+	if hit_stun_timer > 0.0:
+		hit_stun_timer = maxf(hit_stun_timer - delta, 0.0)
+		update_gravity(delta)
+		move_and_slide()
+		update_floor_state()
+		return
+
 	update_timers(delta)
 	update_jump_buffer()
 
@@ -248,6 +311,28 @@ func _physics_process(delta: float) -> void:
 	if is_dashing:
 		update_dash(delta)
 		return
+
+	# Grimpe sur une liane : activable/désactivable (pas besoin de
+	# maintenir la touche), coupée automatiquement si on quitte la zone.
+	if liana_climb_enabled and Input.is_action_just_pressed("climb_liana"):
+		if is_climbing_liana:
+			is_climbing_liana = false
+		elif not nearby_lianas.is_empty():
+			is_climbing_liana = true
+
+	if is_climbing_liana and nearby_lianas.is_empty():
+		is_climbing_liana = false
+
+	if is_climbing_liana:
+		# "jump" permet de décrocher en sautant depuis la liane.
+		if jump_buffer_timer > 0.0:
+			is_climbing_liana = false
+			perform_liana_jump()
+		else:
+			update_liana_climb(delta)
+			move_and_slide()
+			update_floor_state()
+			return
 
 	if Input.is_action_just_pressed("dash"):
 		if try_start_dash():
@@ -280,7 +365,8 @@ func _physics_process(delta: float) -> void:
 			and not double_jump_unlocked \
 			and jump_released_since_takeoff \
 			and glide_cooldown_timer <= 0.0 \
-			and not is_on_floor():
+			and not is_on_floor() \
+			and not is_wall_jump_available():
 		start_glide()
 		update_glide(delta)
 		update_horizontal_movement(delta)
@@ -313,6 +399,7 @@ func update_timers(delta: float) -> void:
 
 	jump_buffer_timer = maxf(jump_buffer_timer - delta, 0.0)
 	jump_hold_timer = maxf(jump_hold_timer - delta, 0.0)
+	wall_jump_coyote_timer = maxf(wall_jump_coyote_timer - delta, 0.0)
 
 	if jump_min_hold_timer > 0.0:
 		jump_min_hold_timer = maxf(jump_min_hold_timer - delta, 0.0)
@@ -441,6 +528,10 @@ func update_jump() -> void:
 
 	if is_on_floor() or coyote_timer > 0.0:
 		perform_jump()
+		return
+
+	if wall_jump_coyote_timer > 0.0:
+		perform_wall_jump()
 		return
 
 	if jumps_remaining > 0:
@@ -595,7 +686,7 @@ func update_dash(delta: float) -> void:
 	)
 
 	if dash_curve_active:
-		var curve_progress: float = (
+		var _curve_progress: float = (
 			1.0 - pow(1.0 - progress, dash_curve_shape)
 		)
 
@@ -628,6 +719,18 @@ func end_dash() -> void:
 # 16. DÉPLACEMENT MURAL
 # ============================================================
 
+## Vrai si "jump" doit déclencher un wall jump plutôt qu'un plané.
+## Sert à empêcher le plané de voler l'input pendant le coyote time.
+func is_wall_jump_available() -> bool:
+	if not wall_jump_enabled:
+		return false
+
+	if wall_jump_coyote_timer > 0.0:
+		return true
+
+	return is_on_wall() and not is_on_floor() and velocity.y >= 0.0
+
+
 func update_wall_movement(delta: float) -> bool:
 	var touching_wall: bool = (
 		is_on_wall()
@@ -639,9 +742,11 @@ func update_wall_movement(delta: float) -> bool:
 		is_wall_attached = false
 		wall_stick_timer = 0.0
 		wall_was_touching = false
+		is_wall_climbing = false
 		return false
 
 	wall_normal = get_wall_normal()
+	wall_jump_coyote_timer = wall_jump_coyote_time
 
 	if not wall_was_touching:
 		wall_stick_timer = (
@@ -660,19 +765,35 @@ func update_wall_movement(delta: float) -> bool:
 
 	wall_was_touching = true
 
+	# Wall jump : prioritaire, même si l'input pointe à l'opposé du mur
+	# (sinon appuyer "loin du mur + jump" en même temps ne décroche que
+	# sans sauter).
+	if wall_jump_enabled and jump_buffer_timer > 0.0:
+		perform_wall_jump()
+		return false
+
 	var horizontal_input: float = Input.get_axis("left", "right")
 
 	# Appuyer à l'opposé du mur permet de se décrocher.
 	if horizontal_input * wall_normal.x > 0.0:
 		is_wall_attached = false
 		wall_stick_timer = 0.0
+		is_wall_climbing = false
 		velocity.x = wall_normal.x * 80.0
 		return false
 
-	# Wall jump.
-	if jump_buffer_timer > 0.0:
-		perform_wall_jump()
-		return false
+	# Grimpe : haut/bas déplace librement le long du mur, coexiste avec
+	# le wall jump (qui reste accessible via "jump" ci-dessus).
+	if wall_climb_enabled:
+		var vertical_input: float = Input.get_axis("up", "down")
+
+		if vertical_input != 0.0:
+			is_wall_climbing = true
+			velocity.y = vertical_input * wall_climb_speed
+			velocity.x = 0.0
+			return true
+
+	is_wall_climbing = false
 
 	# Accroche temporaire.
 	if wall_stick_timer > 0.0:
@@ -712,9 +833,14 @@ func perform_wall_jump() -> void:
 	velocity.x = wall_normal.x * horizontal_force
 	velocity.y = -vertical_force
 
+	# Comme un saut normal : il faut relâcher puis re-presser "jump"
+	# avant de pouvoir déclencher un plané.
+	jump_released_since_takeoff = false
+
 	is_wall_attached = false
 	wall_stick_timer = 0.0
 	wall_was_touching = false
+	wall_jump_coyote_timer = 0.0
 	jump_buffer_timer = 0.0
 	jump_hold_timer = (
 		double_jump_hold_max_time
@@ -779,3 +905,74 @@ func update_glide(delta: float) -> void:
 
 	velocity.y += target_gravity * delta
 	velocity.y = minf(velocity.y, glide_max_fall_speed)
+
+
+# ============================================================
+# 18. LIANE
+# ============================================================
+
+## Appelé par une Liana quand le joueur entre dans sa zone.
+func register_liana(liana: Node2D) -> void:
+	if not nearby_lianas.has(liana):
+		nearby_lianas.append(liana)
+
+
+## Appelé par une Liana quand le joueur quitte sa zone.
+func unregister_liana(liana: Node2D) -> void:
+	nearby_lianas.erase(liana)
+
+
+func update_liana_climb(_delta: float) -> void:
+	cancel_glide()
+
+	var input := Input.get_vector("left", "right", "up", "down")
+	velocity = input * liana_climb_speed
+
+
+## Décroche de la liane avec un saut normal (pas de double saut consommé :
+## la grimpe n'est pas "au sol", mais n'est pas un saut aérien non plus).
+func perform_liana_jump() -> void:
+	velocity.y = -2.0 * jump_height / jump_apex_time
+
+	jump_buffer_timer = 0.0
+	jump_min_hold_timer = jump_min_hold_time
+	jump_hold_timer = jump_hold_max_time
+	jump_cut_pending = false
+	jump_released_since_takeoff = false
+	coyote_timer = 0.0
+
+
+# ============================================================
+# 19. SANTÉ
+# ============================================================
+
+## Contrat commun avec Enemy : dégâts + stun + recul reçus d'un coup.
+func apply_hit(hit_damage: int, hit_stun_duration: float, knockback: Vector2) -> void:
+	if invincibility_timer > 0.0 or health <= 0:
+		return
+
+	# Dégâts négatifs ignorés : un coup ne doit jamais soigner (anti-exploit).
+	health = clampi(health - maxi(hit_damage, 0), 0, max_health)
+	health_changed.emit(health, max_health)
+
+	invincibility_timer = invincibility_duration
+	hit_stun_timer = hit_stun_duration
+	velocity = knockback
+
+	is_dashing = false
+	is_wall_climbing = false
+	is_climbing_liana = false
+	cancel_glide()
+	nearby_lianas.clear()
+
+	if health <= 0:
+		respawn()
+
+
+func respawn() -> void:
+	global_position = spawn_position
+	velocity = Vector2.ZERO
+	health = max_health
+	health_changed.emit(health, max_health)
+	invincibility_timer = invincibility_duration
+	hit_stun_timer = 0.0

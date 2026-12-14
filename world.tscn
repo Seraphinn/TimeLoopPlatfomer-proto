@@ -3,6 +3,13 @@
 [ext_resource type="PackedScene" uid="uid://wkcam2kuolhf" path="res://player.tscn" id="1_f3sb7"]
 [ext_resource type="PackedScene" uid="uid://dwfigo60tvsgi" path="res://sword.tscn" id="2_tlwt5"]
 [ext_resource type="PackedScene" uid="uid://gws2de2tu8nd" path="res://test_pogo.tscn" id="3_aqk2v"]
+[ext_resource type="PackedScene" path="res://gun.tscn" id="4_gun"]
+[ext_resource type="PackedScene" path="res://liana.tscn" id="5_liana"]
+[ext_resource type="PackedScene" path="res://slime.tscn" id="6_slime"]
+[ext_resource type="PackedScene" path="res://fly.tscn" id="7_fly"]
+[ext_resource type="PackedScene" path="res://hud.tscn" id="8_hud"]
+[ext_resource type="PackedScene" path="res://camera.tscn" id="9_camera"]
+[ext_resource type="Script" uid="uid://c0iqiigyd1cyv" path="res://trajectory_guide.gd" id="10_wse8f"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_f3sb7"]
 size = Vector2(1145, 78)
@@ -11,7 +18,10 @@ size = Vector2(1145, 78)
 size = Vector2(118.75, 373.75)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_tlwt5"]
-size = Vector2(336, 453.5)
+size = Vector2(336, 434.5)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wse8f"]
+size = Vector2(72.5, 20)
 
 [node name="World" type="Node2D" unique_id=556817091]
 position = Vector2(361, 161)
@@ -19,19 +29,22 @@ position = Vector2(361, 161)
 [node name="Player" parent="." unique_id=1841085361 instance=ExtResource("1_f3sb7")]
 position = Vector2(190, 290)
 dash_unlocked = true
-dash_speed = 1000.0
-dash_duration = 0.3
-dash_curve_enabled = true
 dash_curve_shape = 5.0
 glide_unlocked = true
-glide_cooldown = 1.0
+glide_cooldown = 0.3
 wall_abilities_unlocked = true
+wall_jump_coyote_time = 0.3
 
 [node name="Sword" parent="Player" unique_id=302508646 instance=ExtResource("2_tlwt5")]
 position = Vector2(5, 27)
 hitbox_start = 0.0
-combo_window_start = 0.12
-combo_window_end = 0.5
+
+[node name="Gun" parent="Player" unique_id=980156938 instance=ExtResource("4_gun")]
+position = Vector2(5, 27)
+bullet_speed = 1000.0
+bullet_width = 8.0
+
+[node name="Camera" parent="Player" unique_id=1223611336 instance=ExtResource("9_camera")]
 
 [node name="Ground" type="StaticBody2D" parent="." unique_id=657463333]
 
@@ -51,7 +64,11 @@ position = Vector2(729, 186.875)
 shape = SubResource("RectangleShape2D_fj7yv")
 
 [node name="CollisionShape2D3" type="CollisionShape2D" parent="Ground" unique_id=1108085981]
-position = Vector2(-170, 130.75)
+position = Vector2(-170, 140.25)
+shape = SubResource("RectangleShape2D_tlwt5")
+
+[node name="CollisionShape2D4" type="CollisionShape2D" parent="Ground" unique_id=498006135]
+position = Vector2(-170, 140.25)
 shape = SubResource("RectangleShape2D_tlwt5")
 
 [node name="ColorRect2" type="ColorRect" parent="Ground" unique_id=1749207691]
@@ -66,9 +83,26 @@ offset_top = 2.0
 offset_right = 784.0
 offset_bottom = 366.0
 
-[node name="Level" type="Node2D" parent="." unique_id=713029002]
-
-[node name="TileMapLayer" type="TileMapLayer" parent="Level" unique_id=2016034613]
+[node name="CollisionShape2D5" type="CollisionShape2D" parent="Ground" unique_id=1184182933]
+position = Vector2(216.75, 212)
+shape = SubResource("RectangleShape2D_wse8f")
 
 [node name="TestPogo" parent="." unique_id=43315695 instance=ExtResource("3_aqk2v")]
 position = Vector2(445, 268)
+
+[node name="Liana" parent="." unique_id=1990036108 instance=ExtResource("5_liana")]
+position = Vector2(550, 150)
+
+[node name="Slime" parent="." unique_id=989099836 instance=ExtResource("6_slime")]
+position = Vector2(408, 345)
+
+[node name="Fly" parent="." unique_id=605736862 instance=ExtResource("7_fly")]
+position = Vector2(388, -65)
+
+[node name="HUD" parent="." unique_id=1110413640 instance=ExtResource("8_hud")]
+
+[node name="Node2D" type="Node2D" parent="." unique_id=678864130]
+position = Vector2(77, 360)
+script = ExtResource("10_wse8f")
+show_dash = true
+show_glide = true
